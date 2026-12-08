@@ -1,35 +1,3 @@
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/barlow-400.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/barlow-600.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Barlow Condensed";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/barlow-condensed-600.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "Barlow Condensed";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/barlow-condensed-700.woff2") format("woff2");
-}
-
 :root {
   --orange: #f96302;
   --orange-hot: #ff7a22;
@@ -98,7 +66,7 @@ a {
 .site-bg-photo {
   position: absolute;
   inset: -3%;
-  background-image: url("/background.webp");
+  background-image: var(--site-photo);
   background-position: center 62%;
   background-size: cover;
   background-repeat: no-repeat;
@@ -828,6 +796,7 @@ a {
   display: flex;
   width: 100%;
   transition: transform 0.35s ease;
+  transform: translateX(calc(var(--slide, 0) * -100%));
 }
 
 .gal-slide {
@@ -962,9 +931,22 @@ a {
   pointer-events: none;
 }
 
+.lb-viewport {
+  overflow: hidden;
+  width: 100%;
+  pointer-events: auto;
+}
+
+.lb-viewport .gal-slide {
+  height: min(76vh, 820px);
+  object-fit: contain;
+  background: #111;
+}
+
 .lb-figure {
   pointer-events: none;
   min-width: 0;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;

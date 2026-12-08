@@ -15,6 +15,21 @@ reflex run
 
 Open http://localhost:3000.
 
+## GitHub Pages
+
+Pushing `main` runs `.github/workflows/pages.yml`, which exports a static site with `REFLEX_FRONTEND_PATH=/Plato11` and deploys it to https://gooberin95.github.io/Plato11/.
+
+The workflow's configure step turns GitHub Pages on and selects **GitHub Actions** as the source when Pages is still off. If Pages is already set to deploy from a branch, switch the source to GitHub Actions under Settings → Pages before that deploy can publish.
+
+To preview the static build locally:
+
+```bash
+REFLEX_FRONTEND_PATH=/Plato11 reflex export --env prod --frontend-only --no-zip
+python3 -m http.server --directory .web/build/client 8080
+```
+
+Open http://localhost:8080/Plato11/. That build has no Python backend. The menu, gallery, and quote confirmation run in the browser. `reflex run` still uses the backend on `/`.
+
 ## Edit the words
 
 Name, phone, email, services, projects, reviews, and the Previous Work photo list live in `cedarwharf/copy.py`.

@@ -18,7 +18,55 @@ from cedarwharf.copy import (
     SERVICES,
     TIMELINES,
 )
-from cedarwharf.state import SiteState
+from cedarwharf.keys import bind_keys
+from cedarwharf.mode import STATIC
+
+if STATIC:
+    from cedarwharf.browser import (
+        CLIENT_VARS,
+        caption,
+        close_lightbox,
+        close_menu,
+        count_label,
+        gallery_index,
+        gallery_next,
+        gallery_prev,
+        lightbox_open,
+        menu_open,
+        open_lightbox,
+        quote_error,
+        quote_submitted,
+        quote_thanks,
+        reset_quote,
+        show_photo,
+        submit_quote,
+        toggle_menu,
+    )
+else:
+    from cedarwharf.state import SiteState
+
+    CLIENT_VARS = ()
+    menu_open = SiteState.menu_open
+    toggle_menu = SiteState.toggle_menu
+    close_menu = SiteState.close_menu
+    gallery_index = SiteState.gallery_index
+    gallery_prev = SiteState.gallery_prev
+    gallery_next = SiteState.gallery_next
+    lightbox_open = SiteState.lightbox_open
+    open_lightbox = SiteState.open_lightbox
+    close_lightbox = SiteState.close_lightbox
+    quote_submitted = SiteState.submitted
+    quote_error = SiteState.error
+    quote_thanks = SiteState.thanks
+    reset_quote = SiteState.reset_quote
+    submit_quote = SiteState.submit_quote
+    show_photo = SiteState.show_photo
+    caption = SiteState.gallery_caption
+    count_label = SiteState.gallery_count
+
+
+def _photo(photo: dict) -> str:
+    return rx.asset(photo["file"])
 
 
 def _jump(href: str):
@@ -40,7 +88,7 @@ def _jump(href: str):
                 "})()"
             )
         )
-    events.append(SiteState.close_menu)
+    events.append(close_menu if not STATIC else close_menu())
     return events
 
 
@@ -142,7 +190,7 @@ def header() -> rx.Component:
                 _nav_link("Reviews", "#reviews"),
                 _nav_link("Area", "#area"),
                 class_name=rx.cond(
-                    SiteState.menu_open,
+                    menu_open if not STATIC else menu_open.value,
                     "nav-links is-open",
                     "nav-links",
                 ),
@@ -157,8 +205,8 @@ def header() -> rx.Component:
                     type="button",
                     class_name="nav-toggle",
                     aria_label="Open menu",
-                    aria_expanded=SiteState.menu_open,
-                    on_click=SiteState.toggle_menu,
+                    aria_expanded=menu_open if not STATIC else menu_open.value,
+                    on_click=toggle_menu if not STATIC else toggle_menu(),
                 ),
                 class_name="nav-actions",
             ),
@@ -300,24 +348,13 @@ def gallery() -> rx.Component:
         ),
         rx.el.div(
             rx.el.div(
-                rx.el.div(
-                    *[
-                        rx.el.img(
-                            src=photo["src"],
-                            alt=photo["alt"],
-                            class_name="gal-slide",
-                        )
-                        for photo in GALLERY
-                    ],
-                    class_name="gal-track",
-                    style={"transform": SiteState.gallery_offset},
-                ),
+                _track(),
                 rx.el.button(
                     type="button",
                     class_name="gal-open",
                     id="gallery-stage",
                     aria_label="Open larger photo",
-                    on_click=SiteState.open_lightbox,
+                    on_click=open_lightbox if not STATIC else open_lightbox(),
                 ),
                 class_name="gal-viewport",
             ),
@@ -327,7 +364,7 @@ def gallery() -> rx.Component:
                 id="gallery-prev",
                 class_name="gal-arrow gal-prev",
                 aria_label="Previous photo",
-                on_click=SiteState.gallery_prev,
+                on_click=gallery_prev if not STATIC else gallery_prev(),
             ),
             rx.el.button(
                 _chevron(False),
@@ -335,27 +372,23 @@ def gallery() -> rx.Component:
                 id="gallery-next",
                 class_name="gal-arrow gal-next",
                 aria_label="Next photo",
-                on_click=SiteState.gallery_next,
+                on_click=gallery_next if not STATIC else gallery_next(),
             ),
             class_name="gal-frame",
         ),
-        rx.el.div(
-            rx.el.p(SiteState.gallery_caption, class_name="gal-caption"),
-            rx.el.p(SiteState.gallery_count, class_name="gal-count"),
-            class_name="gal-meta",
-        ),
+        _gallery_meta(),
         rx.el.div(
             *[
                 rx.el.button(
-                    rx.el.img(src=photo["src"], alt="", class_name="gal-thumb-img"),
+                    rx.el.img(src=_photo(photo), alt="", class_name="gal-thumb-img"),
                     type="button",
                     class_name=rx.cond(
-                        SiteState.gallery_index == index,
+                        (gallery_index if not STATIC else gallery_index.value) == index,
                         "gal-thumb is-on",
                         "gal-thumb",
                     ),
                     aria_label=photo["caption"],
-                    on_click=SiteState.show_photo(index),
+                    on_click=show_photo(index),
                 )
                 for index, photo in enumerate(GALLERY)
             ],
@@ -415,8 +448,12 @@ def area() -> rx.Component:
 def _quote_form() -> rx.Component:
     return rx.el.form(
         rx.cond(
-            SiteState.error != "",
-            rx.el.p(SiteState.error, class_name="form-error", role="alert"),
+            (quote_error if not STATIC else quote_error.value) != "",
+            rx.el.p(
+                quote_error if not STATIC else quote_error.value,
+                class_name="form-error",
+                role="alert",
+            ),
         ),
         rx.el.div(
             _field("Name", "name", type="text", auto_complete="name", max_length=80),
@@ -463,24 +500,33 @@ def _quote_form() -> rx.Component:
         rx.el.p(FORM_NOTE, class_name="form-note"),
         rx.el.button(
             "Request a quote",
-            type="submit",
             class_name="btn btn-primary btn-block",
+            **(
+                {"type": "submit"}
+                if not STATIC
+                else {"type": "button", "on_click": submit_quote()}
+            ),
         ),
+        id="quote-form",
         class_name="quote-form",
         no_validate=True,
-        on_submit=SiteState.submit_quote,
+        **({} if STATIC else {"on_submit": submit_quote}),
     )
 
 
 def _confirmation() -> rx.Component:
     return rx.el.div(
         rx.el.p("Request received", class_name="eyebrow"),
-        rx.el.p(SiteState.thanks, class_name="confirm-copy", role="status"),
+        rx.el.p(
+            quote_thanks if not STATIC else quote_thanks.value,
+            class_name="confirm-copy",
+            role="status",
+        ),
         rx.el.button(
             "Write another note",
             type="button",
             class_name="btn btn-ghost",
-            on_click=SiteState.reset_quote,
+            on_click=reset_quote if not STATIC else reset_quote(),
         ),
         class_name="confirm",
     )
@@ -518,7 +564,11 @@ def quote() -> rx.Component:
                 ),
                 class_name="quote-aside",
             ),
-            rx.cond(SiteState.submitted, _confirmation(), _quote_form()),
+            rx.cond(
+                quote_submitted if not STATIC else quote_submitted.value,
+                _confirmation(),
+                _quote_form(),
+            ),
             class_name="quote-layout",
         ),
         id="quote",
@@ -578,6 +628,8 @@ def index() -> rx.Component:
             aria_hidden="true",
         ),
         rx.el.div(
+            *CLIENT_VARS,
+            bind_keys(),
             header(),
             rx.el.main(
                 hero(),
@@ -598,15 +650,44 @@ def index() -> rx.Component:
     )
 
 
+def _slide_index():
+    return gallery_index if not STATIC else gallery_index.value
+
+
+def _track() -> rx.Component:
+    return rx.el.div(
+        *[
+            rx.el.img(
+                src=_photo(photo),
+                alt=photo["alt"],
+                class_name="gal-slide",
+            )
+            for photo in GALLERY
+        ],
+        class_name="gal-track",
+        style={"--slide": _slide_index()},
+    )
+
+
+def _gallery_meta() -> rx.Component:
+    label = caption if not STATIC else caption()
+    count = count_label if not STATIC else count_label()
+    return rx.el.div(
+        rx.el.p(label, class_name="gal-caption"),
+        rx.el.p(count, class_name="gal-count"),
+        class_name="gal-meta",
+    )
+
+
 def _lightbox() -> rx.Component:
     return rx.cond(
-        SiteState.lightbox_open,
+        lightbox_open if not STATIC else lightbox_open.value,
         rx.el.div(
             rx.el.button(
                 type="button",
                 class_name="lb-backdrop",
                 aria_label="Close photo",
-                on_click=SiteState.close_lightbox,
+                on_click=close_lightbox if not STATIC else close_lightbox(),
             ),
             rx.el.div(
                 rx.el.button(
@@ -615,18 +696,20 @@ def _lightbox() -> rx.Component:
                     id="lightbox-prev",
                     class_name="gal-arrow lb-prev",
                     aria_label="Previous photo",
-                    on_click=SiteState.gallery_prev,
+                    on_click=gallery_prev if not STATIC else gallery_prev(),
                 ),
                 rx.el.figure(
-                    rx.el.img(
-                        src=SiteState.gallery_src,
-                        alt=SiteState.gallery_alt,
+                    rx.el.div(
+                        _track(),
+                        class_name="lb-viewport",
                         id="lightbox-stage",
-                        class_name="lb-img",
                     ),
                     rx.el.figcaption(
-                        rx.el.span(SiteState.gallery_caption),
-                        rx.el.span(SiteState.gallery_count, class_name="gal-count"),
+                        rx.el.span(caption if not STATIC else caption()),
+                        rx.el.span(
+                            count_label if not STATIC else count_label(),
+                            class_name="gal-count",
+                        ),
                         class_name="lb-cap",
                     ),
                     class_name="lb-figure",
@@ -637,7 +720,7 @@ def _lightbox() -> rx.Component:
                     id="lightbox-next",
                     class_name="gal-arrow lb-next",
                     aria_label="Next photo",
-                    on_click=SiteState.gallery_next,
+                    on_click=gallery_next if not STATIC else gallery_next(),
                 ),
                 rx.el.button(
                     "Close",
@@ -645,7 +728,7 @@ def _lightbox() -> rx.Component:
                     id="lightbox-close",
                     class_name="lb-x",
                     aria_label="Close",
-                    on_click=SiteState.close_lightbox,
+                    on_click=close_lightbox if not STATIC else close_lightbox(),
                 ),
                 class_name="lb-ui",
                 role="dialog",
