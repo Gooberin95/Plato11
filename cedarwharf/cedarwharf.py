@@ -3,6 +3,7 @@
 import reflex as rx
 
 from cedarwharf.page import index
+from cedarwharf.state import SiteState
 
 app = rx.App(
     stylesheets=["/styles.css"],
@@ -22,4 +23,5 @@ app.add_page(
         "Preview site for Cedarwharf Construction, a fictional Seattle general "
         "contractor. Remodels, additions, decks, and small commercial work."
     ),
+    on_load=SiteState.arm_gallery,
 )

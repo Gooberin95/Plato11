@@ -8,7 +8,7 @@ import re
 
 import reflex as rx
 
-from cedarwharf.copy import BUDGETS, PROJECT_TYPES, THANKS, TIMELINES
+from cedarwharf.copy import BUDGETS, GALLERY, PROJECT_TYPES, THANKS, TIMELINES
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -27,13 +27,93 @@ def _join(items: list[str]) -> str:
     return ", ".join(items[:-1]) + ", and " + items[-1]
 
 
+_GALLERY_JS = """
+(() => {
+  if (window.__cedarwharfGallery) return;
+  window.__cedarwharfGallery = true;
+  const bindSwipe = (id, prevId, nextId) => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.swipeBound) return;
+    el.dataset.swipeBound = "1";
+    let startX = null;
+    el.addEventListener("touchstart", (event) => {
+      startX = event.changedTouches[0].clientX;
+    }, {passive: true});
+    el.addEventListener("touchend", (event) => {
+      if (startX == null) return;
+      const delta = event.changedTouches[0].clientX - startX;
+      startX = null;
+      if (Math.abs(delta) < 48) return;
+      el.dataset.suppressClick = "1";
+      const target = document.getElementById(delta > 0 ? prevId : nextId);
+      if (target) target.click();
+    }, {passive: true});
+    el.addEventListener("click", (event) => {
+      if (el.dataset.suppressClick !== "1") return;
+      event.preventDefault();
+      event.stopPropagation();
+      el.dataset.suppressClick = "0";
+    }, true);
+  };
+  const arm = () => {
+    bindSwipe("gallery-stage", "gallery-prev", "gallery-next");
+    bindSwipe("lightbox-stage", "lightbox-prev", "lightbox-next");
+  };
+  arm();
+  document.addEventListener("keydown", (event) => {
+    if (!document.getElementById("lightbox-close")) return;
+    if (event.key === "Escape") document.getElementById("lightbox-close").click();
+    if (event.key === "ArrowLeft") document.getElementById("lightbox-prev").click();
+    if (event.key === "ArrowRight") document.getElementById("lightbox-next").click();
+  });
+  new MutationObserver(arm).observe(document.body, {childList: true, subtree: true});
+})()
+"""
+
+
 class SiteState(rx.State):
-    """Nav toggle and the on-page quote confirmation."""
+    """Nav, quote confirmation, and the Previous Work gallery."""
 
     menu_open: bool = False
     submitted: bool = False
     error: str = ""
     thanks: str = ""
+    gallery_index: int = 0
+    gallery_src: str = GALLERY[0]["src"]
+    gallery_alt: str = GALLERY[0]["alt"]
+    gallery_caption: str = GALLERY[0]["caption"]
+    gallery_count: str = f"1 / {len(GALLERY)}"
+    gallery_offset: str = "translateX(0%)"
+    lightbox_open: bool = False
+
+    def _sync_gallery(self):
+        photo = GALLERY[self.gallery_index]
+        self.gallery_src = photo["src"]
+        self.gallery_alt = photo["alt"]
+        self.gallery_caption = photo["caption"]
+        self.gallery_count = f"{self.gallery_index + 1} / {len(GALLERY)}"
+        self.gallery_offset = f"translateX(-{self.gallery_index * 100}%)"
+
+    def gallery_prev(self):
+        self.gallery_index = (self.gallery_index - 1) % len(GALLERY)
+        self._sync_gallery()
+
+    def gallery_next(self):
+        self.gallery_index = (self.gallery_index + 1) % len(GALLERY)
+        self._sync_gallery()
+
+    def show_photo(self, index: int):
+        self.gallery_index = int(index) % len(GALLERY)
+        self._sync_gallery()
+
+    def open_lightbox(self):
+        self.lightbox_open = True
+
+    def close_lightbox(self):
+        self.lightbox_open = False
+
+    def arm_gallery(self):
+        return rx.call_script(_GALLERY_JS)
 
     def toggle_menu(self):
         self.menu_open = not self.menu_open

@@ -1,7 +1,8 @@
 """Visitor-facing words for the Cedarwharf preview.
 
 Edit this file to change the business name, contact details, services,
-projects, and reviews. The phone number and email are placeholders.
+projects, reviews, and the Previous Work photos. The phone number and
+email are placeholders.
 """
 
 BUSINESS = {
@@ -227,6 +228,66 @@ THANKS = (
 )
 
 FOOTER_NOTE = (
-    "Preview site for a fictional Seattle contractor. Projects and comments are "
-    "samples. The phone number and email are not monitored."
+    "Preview site for a fictional Seattle contractor. Projects, photos, and "
+    "comments are samples. The phone number and email are not monitored."
 )
+
+# Previous Work photos. Replace src with a client photo and edit the caption.
+# source is the free-license page (Pexels or Unsplash: commercial use, no
+# attribution required). Files live in assets/gallery/.
+GALLERY = [
+    {
+        "src": "/gallery/kitchen.webp",
+        "caption": "Kitchen remodel · Phinney Ridge",
+        "alt": "White kitchen with a large island, gray tile backsplash, and a dining table by the windows",
+        "source": "https://www.pexels.com/photo/1080721/",
+    },
+    {
+        "src": "/gallery/bath.webp",
+        "caption": "Bath remodel · Queen Anne",
+        "alt": "Bathroom with a glass shower, gray vanity, and white tile",
+        "source": "https://unsplash.com/photos/1584622650111-993a426fbf0a",
+    },
+    {
+        "src": "/gallery/framing.webp",
+        "caption": "Framing · Columbia City",
+        "alt": "Wood-framed house under construction with sheathing and a lift on site",
+        "source": "https://www.pexels.com/photo/534220/",
+    },
+    {
+        "src": "/gallery/interior.webp",
+        "caption": "Interior remodel · Beacon Hill",
+        "alt": "Room under remodel with drywall, ladders, and an open doorway",
+        "source": "https://www.pexels.com/photo/3990359/",
+    },
+    {
+        "src": "/gallery/wholehome.webp",
+        "caption": "Whole-home remodel · Capitol Hill",
+        "alt": "Open living room with a wood stair, sofa, and kitchen beyond",
+        "source": "https://www.pexels.com/photo/1571460/",
+    },
+    {
+        "src": "/gallery/ballard.webp",
+        "caption": "New construction · Ballard",
+        "alt": "Two-story house with a dark roof, stone accents, and a three-car garage at dusk",
+        "source": "https://www.pexels.com/photo/106399/",
+    },
+    {
+        "src": "/gallery/magnolia.webp",
+        "caption": "Exterior · Magnolia",
+        "alt": "Modern two-story house with white walls, wood siding, and a wide front walk",
+        "source": "https://unsplash.com/photos/1600047509358-9dc75507daeb",
+    },
+    {
+        "src": "/gallery/georgetown.webp",
+        "caption": "Commercial interior · Georgetown",
+        "alt": "Finished office interior with a glass corridor, pantry, and lounge seating",
+        "source": "https://unsplash.com/photos/1497366216548-37526070297c",
+    },
+    {
+        "src": "/gallery/madrona.webp",
+        "caption": "Addition · Madrona",
+        "alt": "Modern black two-story addition with tall lit windows over a white base",
+        "source": "https://unsplash.com/photos/1600585153490-76fb20a32601",
+    },
+]

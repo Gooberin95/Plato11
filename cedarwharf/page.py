@@ -8,6 +8,7 @@ from cedarwharf.copy import (
     FACTS,
     FORM_NOTE,
     FOOTER_NOTE,
+    GALLERY,
     HERO,
     NEIGHBORHOODS,
     PROJECT_TYPES,
@@ -49,6 +50,24 @@ def _nav_link(label: str, href: str) -> rx.Component:
         href=href,
         class_name="nav-link",
         on_click=_jump(href),
+    )
+
+
+def _chevron(points_left: bool) -> rx.Component:
+    path = "M14 6 L8 12 L14 18" if points_left else "M10 6 L16 12 L10 18"
+    return rx.el.svg(
+        rx.el.path(
+            d=path,
+            fill="none",
+            stroke="currentColor",
+            stroke_width="2.2",
+            stroke_linecap="square",
+        ),
+        view_box="0 0 24 24",
+        width="22",
+        height="22",
+        aria_hidden="true",
+        class_name="chevron",
     )
 
 
@@ -119,6 +138,7 @@ def header() -> rx.Component:
             rx.el.nav(
                 _nav_link("Services", "#services"),
                 _nav_link("Work", "#work"),
+                _nav_link("Previous work", "#gallery"),
                 _nav_link("Reviews", "#reviews"),
                 _nav_link("Area", "#area"),
                 class_name=rx.cond(
@@ -270,10 +290,88 @@ def work() -> rx.Component:
     )
 
 
-def reviews() -> rx.Component:
+def gallery() -> rx.Component:
     return rx.el.section(
         _section_heading(
             "03",
+            "Gallery",
+            "Previous work",
+            "Sample photos for this preview, standing in for finished jobs. Swap the files and captions in one list when the real pictures are ready.",
+        ),
+        rx.el.div(
+            rx.el.div(
+                rx.el.div(
+                    *[
+                        rx.el.img(
+                            src=photo["src"],
+                            alt=photo["alt"],
+                            class_name="gal-slide",
+                        )
+                        for photo in GALLERY
+                    ],
+                    class_name="gal-track",
+                    style={"transform": SiteState.gallery_offset},
+                ),
+                rx.el.button(
+                    type="button",
+                    class_name="gal-open",
+                    id="gallery-stage",
+                    aria_label="Open larger photo",
+                    on_click=SiteState.open_lightbox,
+                ),
+                class_name="gal-viewport",
+            ),
+            rx.el.button(
+                _chevron(True),
+                type="button",
+                id="gallery-prev",
+                class_name="gal-arrow gal-prev",
+                aria_label="Previous photo",
+                on_click=SiteState.gallery_prev,
+            ),
+            rx.el.button(
+                _chevron(False),
+                type="button",
+                id="gallery-next",
+                class_name="gal-arrow gal-next",
+                aria_label="Next photo",
+                on_click=SiteState.gallery_next,
+            ),
+            class_name="gal-frame",
+        ),
+        rx.el.div(
+            rx.el.p(SiteState.gallery_caption, class_name="gal-caption"),
+            rx.el.p(SiteState.gallery_count, class_name="gal-count"),
+            class_name="gal-meta",
+        ),
+        rx.el.div(
+            *[
+                rx.el.button(
+                    rx.el.img(src=photo["src"], alt="", class_name="gal-thumb-img"),
+                    type="button",
+                    class_name=rx.cond(
+                        SiteState.gallery_index == index,
+                        "gal-thumb is-on",
+                        "gal-thumb",
+                    ),
+                    aria_label=photo["caption"],
+                    on_click=SiteState.show_photo(index),
+                )
+                for index, photo in enumerate(GALLERY)
+            ],
+            class_name="gal-thumbs",
+            role="tablist",
+            aria_label="Choose a photo",
+        ),
+        id="gallery",
+        class_name="panel",
+    )
+
+
+def reviews() -> rx.Component:
+    return rx.el.section(
+        _section_heading(
+            "04",
             "Reviews",
             "How the work gets described",
             "Sample comments for this preview. They are not quotes from real customers.",
@@ -300,7 +398,7 @@ def reviews() -> rx.Component:
 def area() -> rx.Component:
     return rx.el.section(
         _section_heading(
-            "04",
+            "05",
             "Service area",
             "Seattle and close-in",
             "The shop in this preview sits in SODO. The crew works Seattle and neighborhoods a short drive away. Farther out, ask.",
@@ -391,7 +489,7 @@ def _confirmation() -> rx.Component:
 def quote() -> rx.Component:
     return rx.el.section(
         _section_heading(
-            "05",
+            "06",
             "Request a quote",
             "Tell us the job",
             "Share the neighborhood, the rough budget, and what you want done. A real site would put this in front of the estimator. This one stops on the page.",
@@ -458,6 +556,7 @@ def footer() -> rx.Component:
                 rx.el.p("On this page", class_name="footer-label"),
                 _nav_link("Services", "#services"),
                 _nav_link("Work", "#work"),
+                _nav_link("Previous work", "#gallery"),
                 _nav_link("Reviews", "#reviews"),
                 _nav_link("Service area", "#area"),
                 _nav_link("Request a quote", "#quote"),
@@ -484,6 +583,7 @@ def index() -> rx.Component:
                 hero(),
                 services(),
                 work(),
+                gallery(),
                 reviews(),
                 area(),
                 quote(),
@@ -491,7 +591,67 @@ def index() -> rx.Component:
                 class_name="stack",
             ),
             footer(),
+            _lightbox(),
             class_name="page",
         ),
         class_name="shell",
+    )
+
+
+def _lightbox() -> rx.Component:
+    return rx.cond(
+        SiteState.lightbox_open,
+        rx.el.div(
+            rx.el.button(
+                type="button",
+                class_name="lb-backdrop",
+                aria_label="Close photo",
+                on_click=SiteState.close_lightbox,
+            ),
+            rx.el.div(
+                rx.el.button(
+                    _chevron(True),
+                    type="button",
+                    id="lightbox-prev",
+                    class_name="gal-arrow lb-prev",
+                    aria_label="Previous photo",
+                    on_click=SiteState.gallery_prev,
+                ),
+                rx.el.figure(
+                    rx.el.img(
+                        src=SiteState.gallery_src,
+                        alt=SiteState.gallery_alt,
+                        id="lightbox-stage",
+                        class_name="lb-img",
+                    ),
+                    rx.el.figcaption(
+                        rx.el.span(SiteState.gallery_caption),
+                        rx.el.span(SiteState.gallery_count, class_name="gal-count"),
+                        class_name="lb-cap",
+                    ),
+                    class_name="lb-figure",
+                ),
+                rx.el.button(
+                    _chevron(False),
+                    type="button",
+                    id="lightbox-next",
+                    class_name="gal-arrow lb-next",
+                    aria_label="Next photo",
+                    on_click=SiteState.gallery_next,
+                ),
+                rx.el.button(
+                    "Close",
+                    type="button",
+                    id="lightbox-close",
+                    class_name="lb-x",
+                    aria_label="Close",
+                    on_click=SiteState.close_lightbox,
+                ),
+                class_name="lb-ui",
+                role="dialog",
+                aria_modal="true",
+                aria_label="Photo",
+            ),
+            class_name="lightbox",
+        ),
     )
